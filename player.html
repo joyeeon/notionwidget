@@ -15,6 +15,8 @@
           box-shadow:0 6px 18px rgba(233,143,176,.22); }
   .head { display:flex; justify-content:space-between; align-items:center; font-size:11px;
           color:var(--soft); margin-bottom:8px; letter-spacing:.04em; }
+  #label { cursor:text; outline:none; border-radius:6px; padding:1px 4px; margin-left:-4px; }
+  #label[contenteditable="true"] { background:#fff; color:var(--ink); box-shadow:0 0 0 1px var(--p3); }
   .gear { cursor:pointer; border:none; background:none; padding:0; color:var(--soft); display:flex; }
   .gear svg { width:16px; height:16px; }
   .screen { position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden;
@@ -46,7 +48,7 @@
 </head>
 <body>
 <div class="card">
-  <div class="head"><span>♪ NOW PLAYING</span><button class="gear" id="gear" title="노래 바꾸기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="head"><span id="label" title="더블클릭해서 글씨 바꾸기">♪ NOW PLAYING</span><button class="gear" id="gear" title="노래 바꾸기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   <div class="screen" id="screen"><div class="empty" id="empty">오른쪽 위 톱니바퀴를 눌러<br>유튜브 링크를 넣어 주세요 ♡</div><div id="yt"></div></div>
   <div class="title" id="title">노래를 골라 주세요</div>
   <div class="bar" id="bar"><div class="fill" id="fill"></div></div>
@@ -147,6 +149,26 @@
   // 주소에 ?v=유튜브링크 를 붙이면 그 노래가 기본으로 나와요. &loop=0 이면 반복 끔.
   var q = new URLSearchParams(location.search);
   if (q.get("loop") === "0") { looping = false; $("loop").classList.remove("on"); }
+  // 제목 문구: 더블클릭해서 바꾸고 Enter로 저장. 주소에 &label=문구 를 붙이면 고정돼요.
+  var LKEY = "pastel-player-label", label = $("label");
+  var savedLabel = q.get("label") || store(LKEY);
+  if (savedLabel) label.textContent = savedLabel;
+  label.ondblclick = function(){
+    label.contentEditable = "true"; label.focus();
+    var r = document.createRange(); r.selectNodeContents(label);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  };
+  function saveLabel(){
+    if (label.contentEditable !== "true") return;
+    label.contentEditable = "false";
+    var t = label.textContent.trim() || "♪ NOW PLAYING";
+    label.textContent = t; store(LKEY, t);
+  }
+  label.onblur = saveLabel;
+  label.onkeydown = function(e){
+    if (e.key === "Enter") { e.preventDefault(); saveLabel(); }
+    if (e.key === "Escape") { label.contentEditable = "false"; label.textContent = store(LKEY) || q.get("label") || "♪ NOW PLAYING"; }
+  };
   var start = parseId(q.get("v")) || parseId(store(KEY)) || parseId(DEFAULT_URL);
   if (start) { $("title").textContent = "불러오는 중…"; load(start); }
 </script>
