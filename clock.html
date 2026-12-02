@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pastel Clock</title>
+<style>
+  :root { --pink:#f9d6e4; --pink2:#f4b6cc; --sky:#d4e8f7; --ink:#6b4f5c; --soft:#a58796; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:transparent; }
+  body { display:flex; align-items:center; justify-content:center;
+         font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; }
+  .card { width:100%; max-width:340px; padding:18px 20px 16px; border-radius:22px;
+          background:linear-gradient(135deg,var(--pink) 0%,#fdeef4 50%,var(--sky) 100%);
+          box-shadow:0 6px 18px rgba(212,150,178,.25); color:var(--ink); text-align:center;
+          position:relative; overflow:hidden; }
+  .card::before, .card::after { content:"☁"; position:absolute; color:#fff; opacity:.75; }
+  .card::before { top:6px; left:14px; font-size:22px; }
+  .card::after  { bottom:4px; right:16px; font-size:16px; }
+  .greet { font-size:12px; color:var(--soft); letter-spacing:.02em; }
+  .time  { font-size:44px; font-weight:700; letter-spacing:.02em; line-height:1.15; margin:4px 0 2px; }
+  .ampm  { font-size:15px; font-weight:600; margin-right:4px; vertical-align:middle; color:var(--soft); }
+  .colon { animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  .date  { font-size:14px; font-weight:600; }
+  .hearts{ margin-top:8px; font-size:11px; color:var(--pink2); letter-spacing:.2em; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="greet" id="greet">좋은 하루 보내요</div>
+    <div class="time"><span class="ampm" id="ampm">오후</span><span id="h">12</span><span class="colon">:</span><span id="m">00</span></div>
+    <div class="date" id="date">11월 22일 일요일</div>
+    <div class="hearts">♡ ‧₊˚ 🌸 ⋅ ♡</div>
+  </div>
+<script>
+  var days = ["일요일","월요일","화요일","수요일","목요일","금요일","토요일"];
+  function greeting(h){
+    if (h < 6)  return "늦은 밤이에요, 푹 쉬어요 🌙";
+    if (h < 12) return "좋은 아침이에요 ☀️";
+    if (h < 18) return "오늘도 무사히 생환하기 ♡";
+    return "세션하기 좋은 저녁이에요 🎲";
+  }
+  function tick(){
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    document.getElementById("ampm").textContent = h < 12 ? "오전" : "오후";
+    document.getElementById("h").textContent = (h % 12 === 0 ? 12 : h % 12);
+    document.getElementById("m").textContent = (m < 10 ? "0" : "") + m;
+    document.getElementById("date").textContent = (d.getMonth()+1) + "월 " + d.getDate() + "일 " + days[d.getDay()];
+    document.getElementById("greet").textContent = greeting(h);
+  }
+  tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>

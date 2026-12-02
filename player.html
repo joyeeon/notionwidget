@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pastel Player</title>
+<style>
+  :root { --pink:#f9d6e4; --pink2:#f4b6cc; --sky:#d4e8f7; --ink:#6b4f5c; --soft:#a58796; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { background:transparent; }
+  body { display:flex; justify-content:center; padding:4px;
+         font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; color:var(--ink); }
+  .card { width:100%; max-width:340px; padding:14px; border-radius:22px;
+          background:linear-gradient(160deg,var(--sky) 0%,#fdeef4 55%,var(--pink) 100%);
+          box-shadow:0 6px 18px rgba(150,180,212,.25); }
+  .head { display:flex; justify-content:space-between; align-items:center; font-size:11px;
+          color:var(--soft); margin-bottom:8px; letter-spacing:.04em; }
+  .gear { cursor:pointer; border:none; background:none; font-size:14px; color:var(--soft); }
+  .screen { position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden;
+            background:#fff8fb; display:flex; align-items:center; justify-content:center; }
+  .screen iframe, #yt { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .empty { font-size:12px; color:var(--soft); text-align:center; line-height:1.6; }
+  .title { margin:10px 2px 6px; font-size:14px; font-weight:700; white-space:nowrap;
+           overflow:hidden; text-overflow:ellipsis; }
+  .title a { color:inherit; text-decoration:none; }
+  .bar { height:6px; border-radius:6px; background:#fff; overflow:hidden; cursor:pointer; }
+  .fill { height:100%; width:0; background:linear-gradient(90deg,var(--pink2),#c9b6f0); transition:width .3s; }
+  .times { display:flex; justify-content:space-between; font-size:10px; color:var(--soft); margin-top:3px; }
+  .ctrl { display:flex; justify-content:center; align-items:center; gap:18px; margin-top:6px; }
+  .ctrl button { border:none; background:#fff; color:var(--ink); border-radius:50%;
+                 width:34px; height:34px; font-size:13px; cursor:pointer;
+                 box-shadow:0 2px 6px rgba(212,150,178,.25); }
+  .ctrl .play { width:44px; height:44px; font-size:16px; background:var(--pink2); color:#fff; }
+  .ctrl .on { background:var(--pink); }
+  .setup { display:none; margin-top:10px; gap:6px; }
+  .setup.show { display:flex; }
+  .setup input { flex:1; min-width:0; border:1px solid var(--pink2); border-radius:10px;
+                 padding:7px 9px; font-size:12px; color:var(--ink); background:#fff; outline:none; }
+  .setup button { border:none; border-radius:10px; padding:0 12px; background:var(--pink2);
+                  color:#fff; font-size:12px; font-weight:700; cursor:pointer; }
+  .msg { font-size:11px; color:#d0708f; margin-top:4px; min-height:14px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head"><span>♪ NOW PLAYING</span><button class="gear" id="gear" title="노래 바꾸기">⚙</button></div>
+  <div class="screen" id="screen"><div class="empty" id="empty">⚙ 를 눌러<br>유튜브 링크를 넣어 주세요 ♡</div><div id="yt"></div></div>
+  <div class="title" id="title">노래를 골라 주세요</div>
+  <div class="bar" id="bar"><div class="fill" id="fill"></div></div>
+  <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="ctrl">
+    <button id="restart" title="처음부터">⏮</button>
+    <button class="play" id="play" title="재생">▶</button>
+    <button id="loop" class="on" title="반복 재생">🔁</button>
+  </div>
+  <div class="setup" id="setup">
+    <input id="url" placeholder="유튜브 링크 붙여넣기">
+    <button id="save">확인</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+<script>
+  // 기본 노래: 아래 따옴표 안에 유튜브 링크를 넣어 두면 처음부터 그 노래가 나와요.
+  var DEFAULT_URL = "";
+
+  var KEY = "pastel-player-url";
+  var player = null, apiReady = false, looping = true, videoId = null, timer = null;
+  function $(id){ return document.getElementById(id); }
+
+  function parseId(u){
+    if (!u) return null;
+    u = u.trim();
+    if (/^[\w-]{11}$/.test(u)) return u;
+    var m = u.match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);
+    return m ? m[1] : null;
+  }
+  function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+  function fmt(s){ s = Math.floor(s || 0); return Math.floor(s/60) + ":" + ("0" + s % 60).slice(-2); }
+  function fallbackLink(){
+    if (!videoId) return;
+    $("title").innerHTML = '<a target="_blank" href="https://www.youtube.com/watch?v=' + videoId + '">▶ 유튜브에서 듣기</a>';
+  }
+
+  function load(id){
+    videoId = id;
+    $("empty").style.display = "none";
+    $("msg").textContent = "";
+    if (!apiReady) return;
+    if (player) { player.cueVideoById(id); return; }
+    player = new YT.Player("yt", {
+      videoId: id,
+      playerVars: { playsinline:1, rel:0, modestbranding:1 },
+      events: {
+        onReady: function(){ updateTitle(); },
+        onStateChange: function(e){
+          $("play").textContent = e.data === 1 ? "❚❚" : "▶";
+          if (e.data === 1) updateTitle();
+          if (e.data === 0 && looping) { player.seekTo(0); player.playVideo(); }
+        },
+        onError: function(){ $("msg").textContent = "이 영상은 여기서 재생할 수 없어요. 제목을 눌러 유튜브에서 들어 주세요."; fallbackLink(); }
+      }
+    });
+  }
+  function updateTitle(){
+    try { var t = player.getVideoData().title; if (t) $("title").textContent = t; } catch(e){}
+  }
+
+  window.onYouTubeIframeAPIReady = function(){ apiReady = true; if (videoId) load(videoId); };
+  var tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  tag.onerror = function(){ $("msg").textContent = "여기서는 플레이어를 불러올 수 없어요. 제목을 눌러 유튜브에서 들어 주세요."; fallbackLink(); };
+  document.head.appendChild(tag);
+
+  $("play").onclick = function(){
+    if (!player || !player.getPlayerState) return;
+    player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo();
+  };
+  $("restart").onclick = function(){ if (player && player.seekTo) player.seekTo(0); };
+  $("loop").onclick = function(){ looping = !looping; this.classList.toggle("on", looping); };
+  $("bar").onclick = function(e){
+    if (!player || !player.getDuration) return;
+    var r = this.getBoundingClientRect();
+    player.seekTo(player.getDuration() * (e.clientX - r.left) / r.width, true);
+  };
+  $("gear").onclick = function(){ $("setup").classList.toggle("show"); $("url").focus(); };
+  $("save").onclick = function(){
+    var id = parseId($("url").value);
+    if (!id) { $("msg").textContent = "유튜브 링크를 다시 확인해 주세요."; return; }
+    store(KEY, id); $("setup").classList.remove("show"); $("title").textContent = "불러오는 중…"; load(id);
+  };
+  $("url").onkeydown = function(e){ if (e.key === "Enter") $("save").click(); };
+
+  timer = setInterval(function(){
+    if (!player || !player.getDuration) return;
+    var d = player.getDuration(), c = player.getCurrentTime();
+    $("cur").textContent = fmt(c); $("dur").textContent = fmt(d);
+    $("fill").style.width = d ? (c / d * 100) + "%" : "0";
+  }, 500);
+
+  // 주소에 ?v=유튜브링크 를 붙이면 그 노래가 기본으로 나와요. &loop=0 이면 반복 끔.
+  var q = new URLSearchParams(location.search);
+  if (q.get("loop") === "0") { looping = false; $("loop").classList.remove("on"); }
+  var start = parseId(q.get("v")) || parseId(store(KEY)) || parseId(DEFAULT_URL);
+  if (start) { $("title").textContent = "불러오는 중…"; load(start); }
+</script>
+</body>
+</html>

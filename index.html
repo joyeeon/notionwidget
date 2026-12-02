@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pastel Notion Widgets</title>
+<style>
+  body { margin:0; padding:32px 20px; background:#fff8fb; color:#6b4f5c;
+         font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; }
+  h1 { text-align:center; font-size:22px; margin:0 0 6px; }
+  p.sub { text-align:center; color:#a58796; font-size:13px; margin:0 0 28px; }
+  .grid { display:flex; flex-wrap:wrap; gap:24px; justify-content:center; }
+  .item { width:360px; }
+  .item h2 { font-size:15px; margin:0 0 8px; }
+  iframe { width:100%; border:0; border-radius:22px; background:transparent; }
+  code { display:block; margin-top:8px; padding:8px 10px; background:#fdeef4; border-radius:10px;
+         font-size:12px; word-break:break-all; }
+</style>
+</head>
+<body>
+  <h1>♡ Pastel Notion Widgets ♡</h1>
+  <p class="sub">아래 주소를 복사해서 노션에 /임베드 로 붙여 넣으세요.</p>
+  <div class="grid">
+    <div class="item">
+      <h2>🌸 시계</h2>
+      <iframe src="clock.html" height="170"></iframe>
+      <code id="c1"></code>
+    </div>
+    <div class="item">
+      <h2>♪ 플레이어</h2>
+      <iframe src="player.html" height="360"></iframe>
+      <code id="c2"></code>
+    </div>
+  </div>
+<script>
+  var base = location.href.replace(/[^\/]*$/, "");
+  document.getElementById("c1").textContent = base + "clock.html";
+  document.getElementById("c2").textContent = base + "player.html?v=유튜브링크";
+</script>
+</body>
+</html>
