@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pastel Clock</title>
 <style>
-  :root { --pink:#f9d6e4; --pink2:#f4b6cc; --sky:#d4e8f7; --ink:#6b4f5c; --soft:#a58796; }
+  :root { --p0:#fff6f9; --p1:#fde8f0; --p2:#f9d3e1; --p3:#f4b6cc; --p4:#e98fb0; --ink:#8a4d66; --soft:#c08aa0; }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; background:transparent; }
   body { display:flex; align-items:center; justify-content:center;
          font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; }
   .card { width:100%; max-width:340px; padding:18px 20px 16px; border-radius:22px;
-          background:linear-gradient(135deg,var(--pink) 0%,#fdeef4 50%,var(--sky) 100%);
-          box-shadow:0 6px 18px rgba(212,150,178,.25); color:var(--ink); text-align:center;
+          background:linear-gradient(135deg,var(--p0) 0%,var(--p1) 50%,var(--p2) 100%);
+          box-shadow:0 6px 18px rgba(233,143,176,.22); color:var(--ink); text-align:center;
           position:relative; overflow:hidden; }
   .card::before, .card::after { content:"☁"; position:absolute; color:#fff; opacity:.75; }
   .card::before { top:6px; left:14px; font-size:22px; }
@@ -23,7 +23,7 @@
   .colon { animation:blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity:.25; } }
   .date  { font-size:14px; font-weight:600; }
-  .hearts{ margin-top:8px; font-size:11px; color:var(--pink2); letter-spacing:.2em; }
+  .hearts{ margin-top:8px; font-size:11px; color:var(--p4); letter-spacing:.2em; }
 </style>
 </head>
 <body>
